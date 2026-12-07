@@ -17,7 +17,7 @@
  </nav></div>
  <div class="sidefoot">Sistem Informasi Tahfidz Al-Qur'an<br>Versi awal · 2026</div>
 </aside>
-<main class="main"><header class="top"><div><b>Portal Tahfidz</b><br><small>PP Nurul Wafa Queen</small></div><div class="muted">Publik • Responsif</div></header>
+<main class="main"><header class="top"><div><b>Portal Tahfidz</b><br><small>PP Nurul Wafa Queen</small></div><div style="display:flex;align-items:center;gap:12px"><span id="authStatus" class="muted">Mode publik</span><button class="btn" id="authButton" onclick="openLogin()">Login staf</button></div></header>
 <div class="content">
 <section id="dashboard" class="page">
  <div class="welcome"><div><div class="eyebrow">Assalamu'alaikum warahmatullahi wabarakatuh</div><h1>Selamat datang di Queenshafadzoh</h1><p>Portal monitoring hafalan Al-Qur'an PP Nurul Wafa Queen.</p></div><div class="actions"><button class="btn" onclick="go('santri')">Lihat santri</button><button class="btn secondary" onclick="go('hafalan')">Laporan hafalan</button></div></div>
@@ -32,33 +32,129 @@
 <div class="footer">QUEENSHAFADZOH · PP NURUL WAFA QUEEN</div>
 </div></main></div>
 <div class="modal" id="modal"><div class="dialog"><div class="dialoghead"><h2 id="modalTitle">Form</h2><button class="x" onclick="closeModal()">✕</button></div><form id="modalForm"></form></div></div>
-<script>
-const KEY='queenshafadzoh-v1';
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import { getFirestore, collection, getDocs, addDoc, deleteDoc, doc, getDoc, setDoc, query, orderBy } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+import { getStorage, ref, uploadBytes, getDownloadURL, deleteObject } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-storage.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBsucu2Gry-WKFjxrXiwIsjOmVUHygBc20",
+  authDomain: "queenshafadzoh.firebaseapp.com",
+  projectId: "queenshafadzoh",
+  storageBucket: "queenshafadzoh.firebasestorage.app",
+  messagingSenderId: "430990223437",
+  appId: "1:430990223437:web:cf9154cd292015d05e1404"
+};
+const app=initializeApp(firebaseConfig), auth=getAuth(app), dbfs=getFirestore(app), storage=getStorage(app);
+let db={students:[],hifz:[],profiles:[]}, currentUser=null, staffRole=null;
 const initialProfiles=[
- {id:'p1',name:'KH. Mahfudz Sibawaihi',role:'Pengasuh',photo:''},
- {id:'p2',name:'Neng Hajjah Sofiatun Amaliyah',role:'Pengasuh',photo:''},
- {id:'p3',name:'Neng Rahma',role:'Pembimbing Tahfidz',photo:''}
+ {id:'p1',name:'KH. Mahfudz Sibawaihi',role:'Pengasuh',photoUrl:''},
+ {id:'p2',name:'Neng Hajjah Sofiatun Amaliyah',role:'Pengasuh',photoUrl:''},
+ {id:'p3',name:'Neng Rahma',role:'Pembimbing Tahfidz',photoUrl:''}
 ];
-let db=JSON.parse(localStorage.getItem(KEY)||'null')||{students:[],hifz:[],profiles:initialProfiles};
-function save(){localStorage.setItem(KEY,JSON.stringify(db));refresh()}
-function go(page){document.querySelectorAll('.page').forEach(x=>x.classList.add('hidden'));document.getElementById(page).classList.remove('hidden');document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===page));if(page==='santri')renderStudents();if(page==='hafalan')renderHifz();if(page==='pembimbing')renderProfiles();if(page==='laporan')renderReport();window.scrollTo(0,0)}
-document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>go(b.dataset.page));
-function refresh(){document.getElementById('statSantri').textContent=db.students.length;document.getElementById('statSetoran').textContent=db.hifz.length;document.getElementById('statProfil').textContent=db.profiles.length;document.getElementById('statSurah').textContent=new Set(db.hifz.map(x=>x.surah.toLowerCase())).size;document.getElementById('reportSantri').textContent=db.students.length;document.getElementById('reportSetoran').textContent=db.hifz.length}
 function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function img(src){return src||'https://images.unsplash.com/photo-1519682337058-a94d519337bc?w=500&auto=format&fit=crop'}
-function openModal(title,html,submit){document.getElementById('modalTitle').textContent=title;const f=document.getElementById('modalForm');f.innerHTML=html;f.onsubmit=e=>{e.preventDefault();submit(new FormData(f));};document.getElementById('modal').classList.add('show')}
+function isStaff(){return !!currentUser && ['admin','ustaz'].includes(staffRole)}
+function updateAuthUI(){
+ document.getElementById('authStatus').textContent=isStaff()?(staffRole==='admin'?'Admin aktif':'Ustaz/ustazah aktif'):'Mode publik';
+ document.getElementById('authButton').textContent=currentUser?'Keluar':'Login staf';
+ document.querySelectorAll('.staff-only').forEach(el=>el.classList.toggle('hidden',!isStaff()));
+}
+function requireStaff(){if(!isStaff()){alert('Silakan login menggunakan akun staf yang sudah didaftarkan admin.');return false}return true}
+async function loadCollection(name){
+ const snap=await getDocs(collection(dbfs,name));
+ return snap.docs.map(d=>({id:d.id,...d.data()}));
+}
+async function reloadData(){
+ try{
+  const [students,hifz,profiles]=await Promise.all([loadCollection('students'),loadCollection('hifz'),loadCollection('profiles')]);
+  db={students,hifz,profiles:profiles.length?profiles:initialProfiles};
+  refresh();renderStudents();renderHifz();renderProfiles();renderReport();
+ }catch(e){console.error(e);alert('Gagal memuat data Firebase. Periksa Firestore Rules dan koneksi. '+e.message)}
+}
+onAuthStateChanged(auth,async user=>{
+ currentUser=user;staffRole=null;
+ if(user){
+  try{
+   const snap=await getDoc(doc(dbfs,'staff',user.uid));
+   if(snap.exists() && ['admin','ustaz'].includes(snap.data().role)){staffRole=snap.data().role}
+   else {await signOut(auth);alert('Akun ini belum diberi peran admin/ustaz oleh admin.')}
+  }catch(e){console.error(e);await signOut(auth);alert('Tidak dapat memverifikasi peran staf. Periksa Firestore Rules.')}
+ }
+ updateAuthUI();await reloadData();
+});
+function refresh(){
+ document.getElementById('statSantri').textContent=db.students.length;
+ document.getElementById('statSetoran').textContent=db.hifz.length;
+ document.getElementById('statProfil').textContent=db.profiles.length;
+ document.getElementById('statSurah').textContent=new Set(db.hifz.map(x=>(x.surah||'').toLowerCase())).size;
+ document.getElementById('reportSantri').textContent=db.students.length;
+ document.getElementById('reportSetoran').textContent=db.hifz.length;
+}
+function go(page){document.querySelectorAll('.page').forEach(x=>x.classList.add('hidden'));document.getElementById(page).classList.remove('hidden');document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===page));if(page==='santri')renderStudents();if(page==='hafalan')renderHifz();if(page==='pembimbing')renderProfiles();if(page==='laporan')renderReport();window.scrollTo(0,0)}
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>go(b.dataset.page));
+function openModal(title,html,submit){document.getElementById('modalTitle').textContent=title;const f=document.getElementById('modalForm');f.innerHTML=html;f.onsubmit=async e=>{e.preventDefault();try{await submit(new FormData(f))}catch(err){console.error(err);alert('Gagal menyimpan: '+err.message)}};document.getElementById('modal').classList.add('show')}
 function closeModal(){document.getElementById('modal').classList.remove('show')}
 function field(label,name,type='text',required=true,extra=''){return '<div class="field"><label>'+label+'</label><input name="'+name+'" type="'+type+'" '+(required?'required':'')+' '+extra+'></div>'}
-function openStudent(){openModal('Tambah Data Santri',field('Nama lengkap','name')+'<div class="field"><label>Jenis kelamin</label><select name="gender" required><option value="">Pilih</option><option>Putra</option><option>Putri</option></select></div>'+field('Kelas / Halaqah','group', 'text',false)+field('Nama pembimbing','teacher','text',false)+field('Foto santri','photo','file',false,'accept="image/*"')+'<p class="muted">Foto akan disimpan pada browser ini. Hindari foto berukuran terlalu besar.</p><button class="btn">Simpan santri</button>',async d=>{let file=d.get('photo'),photo=file&&file.size?await readImage(file):'';db.students.push({id:crypto.randomUUID(),name:d.get('name'),gender:d.get('gender'),group:d.get('group'),teacher:d.get('teacher'),photo});save();closeModal();renderStudents()})}
-function readImage(file){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(file)})}
-function renderStudents(){const q=(document.getElementById('searchStudent')?.value||'').toLowerCase(),g=document.getElementById('filterGender')?.value||'';const list=db.students.filter(s=>s.name.toLowerCase().includes(q)&&(!g||s.gender===g));document.getElementById('studentCards').innerHTML=list.length?list.map(s=>'<article class="person"><img src="'+img(s.photo)+'" alt="Foto '+esc(s.name)+'"><div class="personbody"><b>'+esc(s.name)+'</b><small class="muted">'+esc(s.gender)+' · '+esc(s.group||'Halaqah belum diatur')+'</small><br><small class="muted">Pembimbing: '+esc(s.teacher||'Belum ditentukan')+'</small><br><span class="pill">Santri aktif</span><div class="actions" style="margin-top:12px"><button class="btn secondary" onclick="studentHistory(\''+s.id+'\')">Lihat hafalan</button><button class="btn ghost" onclick="deleteStudent(\''+s.id+'\')">Hapus</button></div></div></article>').join(''):'<div class="panel empty">Belum ada data santri. Klik “Tambah santri” untuk mulai mengisi.</div>'}
-function deleteStudent(id){if(confirm('Hapus data santri ini?')){db.students=db.students.filter(s=>s.id!==id);save();renderStudents()}}
-function studentHistory(id){const s=db.students.find(x=>x.id===id);go('hafalan');document.getElementById('searchHifz').value=s?.name||'';renderHifz()}
-function openHifz(){if(!db.students.length){alert('Tambahkan data santri terlebih dahulu.');go('santri');return}openModal('Input Setoran Hafalan','<div class="field"><label>Nama santri</label><select name="student" required>'+db.students.map(s=>'<option value="'+s.id+'">'+esc(s.name)+'</option>').join('')+'</select></div>'+field('Tanggal','date','date',true)+ '<div class="field"><label>Jenis setoran</label><select name="kind"><option>Ziyadah</option><option>Murajaah</option></select></div>'+field('Nama surah','surah')+field('Ayat awal','start','number')+field('Ayat akhir','end','number')+field('Nilai (0–100)','score','number',false,'min="0" max="100"')+'<div class="field"><label>Catatan ustaz</label><textarea name="note" rows="3"></textarea></div><button class="btn">Simpan setoran</button>',d=>{const s=db.students.find(x=>x.id===d.get('student'));db.hifz.unshift({id:crypto.randomUUID(),student:s.name,studentId:s.id,date:d.get('date'),kind:d.get('kind'),surah:d.get('surah'),start:d.get('start'),end:d.get('end'),score:d.get('score'),note:d.get('note')});save();closeModal();renderHifz()})}
-function renderHifz(){const q=(document.getElementById('searchHifz')?.value||'').toLowerCase();const a=db.hifz.filter(x=>(x.student+' '+x.surah).toLowerCase().includes(q));document.getElementById('hifzRows').innerHTML=a.length?a.map(x=>'<tr><td>'+esc(x.date)+'</td><td>'+esc(x.student)+'</td><td>'+esc(x.kind)+'</td><td>'+esc(x.surah)+'<br><small class="muted">Ayat '+esc(x.start)+'–'+esc(x.end)+'</small></td><td>'+esc(x.score||'—')+'</td><td>'+esc(x.note||'—')+'</td></tr>').join(''):'<tr><td colspan="6" class="empty">Belum ada setoran hafalan.</td></tr>'}
-function openProfile(){openModal('Tambah Profil Pengasuh / Pembimbing',field('Nama lengkap','name')+'<div class="field"><label>Jabatan</label><select name="role"><option>Pengasuh</option><option>Pembimbing Tahfidz</option><option>Ustaz</option><option>Ustazah</option></select></div>'+field('Foto','photo','file',false,'accept="image/*"')+'<button class="btn">Simpan profil</button>',async d=>{const file=d.get('photo'),photo=file&&file.size?await readImage(file):'';db.profiles.push({id:crypto.randomUUID(),name:d.get('name'),role:d.get('role'),photo});save();closeModal();renderProfiles()})}
-function renderProfiles(){document.getElementById('profileCards').innerHTML=db.profiles.map(p=>'<article class="profilecard"><img src="'+img(p.photo)+'" alt="Foto '+esc(p.name)+'"><h3>'+esc(p.name)+'</h3><p>'+esc(p.role)+'</p><div class="actions" style="margin-top:12px"><button class="btn ghost" onclick="deleteProfile(\''+p.id+'\')">Hapus profil</button></div></article>').join('')}
-function deleteProfile(id){if(confirm('Hapus profil ini?')){db.profiles=db.profiles.filter(p=>p.id!==id);save();renderProfiles()}}
-function renderReport(){document.getElementById('reportRows').innerHTML=db.students.length?db.students.map(s=>{const a=db.hifz.filter(x=>x.studentId===s.id),scores=a.map(x=>Number(x.score)).filter(x=>!isNaN(x)&&x>0),last=a[0]?.surah||'—';return '<tr><td>'+esc(s.name)+'</td><td>'+a.length+'</td><td>'+esc(last)+'</td><td>'+(scores.length?Math.round(scores.reduce((x,y)=>x+y,0)/scores.length):'—')+'</td></tr>'}).join(''):'<tr><td colspan="4" class="empty">Belum ada data santri.</td></tr>'}
+async function uploadPhoto(file,folder){
+ if(!file||!file.size)return '';
+ if(file.size>5*1024*1024)throw new Error('Ukuran foto maksimal 5 MB.');
+ if(!file.type.startsWith('image/'))throw new Error('File harus berupa gambar.');
+ const path=folder+'/'+crypto.randomUUID()+'-'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
+ const storageRef=ref(storage,'public/'+path);
+ await uploadBytes(storageRef,file,{contentType:file.type});
+ return await getDownloadURL(storageRef);
+}
+window.openLogin=function(){
+ if(currentUser){if(confirm('Keluar dari akun staf?'))signOut(auth);return}
+ openModal('Login Admin / Ustaz',field('Email akun staf','email','email')+field('Password','password','password')+'<button class="btn">Masuk</button><p class="muted">Akun dibuat oleh admin melalui Firebase Authentication. Pendaftaran publik tidak tersedia.</p>',async d=>{
+  await signInWithEmailAndPassword(auth,d.get('email'),d.get('password'));closeModal();
+ });
+};
+window.go=go;window.closeModal=closeModal;
+window.openStudent=function(){
+ if(!requireStaff())return;
+ openModal('Tambah Data Santri',field('Nama lengkap','name')+'<div class="field"><label>Jenis kelamin</label><select name="gender" required><option value="">Pilih</option><option>Putra</option><option>Putri</option></select></div>'+field('Kelas / Halaqah','group','text',false)+field('Nama pembimbing','teacher','text',false)+field('Foto santri','photo','file',false,'accept="image/*"')+'<p class="muted">Foto diunggah ke Firebase Storage (maksimal 5 MB).</p><button class="btn">Simpan santri</button>',async d=>{
+  if(!requireStaff())return;
+  const photoUrl=await uploadPhoto(d.get('photo'),'students');
+  await addDoc(collection(dbfs,'students'),{name:d.get('name'),gender:d.get('gender'),group:d.get('group'),teacher:d.get('teacher'),photoUrl,createdAt:new Date().toISOString()});
+  await reloadData();closeModal();
+ });
+};
+window.renderStudents=function(){
+ const q=(document.getElementById('searchStudent')?.value||'').toLowerCase(),g=document.getElementById('filterGender')?.value||'';
+ const list=db.students.filter(s=>(s.name||'').toLowerCase().includes(q)&&(!g||s.gender===g));
+ document.getElementById('studentCards').innerHTML=list.length?list.map(s=>'<article class="person"><img src="'+img(s.photoUrl||s.photo)+'" alt="Foto '+esc(s.name)+'"><div class="personbody"><b>'+esc(s.name)+'</b><small class="muted">'+esc(s.gender)+' · '+esc(s.group||'Halaqah belum diatur')+'</small><br><small class="muted">Pembimbing: '+esc(s.teacher||'Belum ditentukan')+'</small><br><span class="pill">Santri aktif</span><div class="actions" style="margin-top:12px"><button class="btn secondary" onclick="studentHistory(\''+s.id+'\')">Lihat hafalan</button><button class="btn ghost staff-only '+(isStaff()?'':'hidden')+'" onclick="deleteStudent(\''+s.id+'\')">Hapus</button></div></div></article>').join(''):'<div class="panel empty">Belum ada data santri.</div>';
+};
+window.deleteStudent=async function(id){if(!requireStaff()||!confirm('Hapus data santri ini? Riwayat hafalan tidak otomatis dihapus.'))return;await deleteDoc(doc(dbfs,'students',id));await reloadData()};
+window.studentHistory=function(id){const s=db.students.find(x=>x.id===id);go('hafalan');document.getElementById('searchHifz').value=s?.name||'';renderHifz()};
+window.openHifz=function(){
+ if(!requireStaff())return;if(!db.students.length){alert('Tambahkan data santri terlebih dahulu.');go('santri');return}
+ openModal('Input Setoran Hafalan','<div class="field"><label>Nama santri</label><select name="student" required>'+db.students.map(s=>'<option value="'+s.id+'">'+esc(s.name)+'</option>').join('')+'</select></div>'+field('Tanggal','date','date',true)+'<div class="field"><label>Jenis setoran</label><select name="kind"><option>Ziyadah</option><option>Murajaah</option></select></div>'+field('Nama surah','surah')+field('Ayat awal','start','number')+field('Ayat akhir','end','number')+field('Nilai (0–100)','score','number',false,'min="0" max="100"')+'<div class="field"><label>Catatan ustaz</label><textarea name="note" rows="3"></textarea></div><button class="btn">Simpan setoran</button>',async d=>{
+  if(!requireStaff())return;const s=db.students.find(x=>x.id===d.get('student'));
+  await addDoc(collection(dbfs,'hifz'),{student:s.name,studentId:s.id,date:d.get('date'),kind:d.get('kind'),surah:d.get('surah'),start:d.get('start'),end:d.get('end'),score:d.get('score'),note:d.get('note'),createdAt:new Date().toISOString()});
+  await reloadData();closeModal();
+ });
+};
+window.renderHifz=function(){
+ const q=(document.getElementById('searchHifz')?.value||'').toLowerCase(),a=db.hifz.filter(x=>((x.student||'')+' '+(x.surah||'')).toLowerCase().includes(q));
+ document.getElementById('hifzRows').innerHTML=a.length?a.map(x=>'<tr><td>'+esc(x.date)+'</td><td>'+esc(x.student)+'</td><td>'+esc(x.kind)+'</td><td>'+esc(x.surah)+'<br><small class="muted">Ayat '+esc(x.start)+'–'+esc(x.end)+'</small></td><td>'+esc(x.score||'—')+'</td><td>'+esc(x.note||'—')+'</td></tr>').join(''):'<tr><td colspan="6" class="empty">Belum ada setoran hafalan.</td></tr>';
+};
+window.openProfile=function(){
+ if(!requireStaff())return;
+ openModal('Tambah Profil Pengasuh / Pembimbing',field('Nama lengkap','name')+'<div class="field"><label>Jabatan</label><select name="role"><option>Pengasuh</option><option>Pembimbing Tahfidz</option><option>Ustaz</option><option>Ustazah</option></select></div>'+field('Foto','photo','file',false,'accept="image/*"')+'<button class="btn">Simpan profil</button>',async d=>{
+  if(!requireStaff())return;const photoUrl=await uploadPhoto(d.get('photo'),'profiles');
+  await addDoc(collection(dbfs,'profiles'),{name:d.get('name'),role:d.get('role'),photoUrl});await reloadData();closeModal();
+ });
+};
+window.renderProfiles=function(){
+ document.getElementById('profileCards').innerHTML=db.profiles.map(p=>'<article class="profilecard"><img src="'+img(p.photoUrl||p.photo)+'" alt="Foto '+esc(p.name)+'"><h3>'+esc(p.name)+'</h3><p>'+esc(p.role)+'</p><div class="actions" style="margin-top:12px"><button class="btn ghost staff-only '+(isStaff()?'':'hidden')+'" onclick="deleteProfile(\''+p.id+'\')">Hapus profil</button></div></article>').join('');
+};
+window.deleteProfile=async function(id){if(!requireStaff()||!confirm('Hapus profil ini?'))return;await deleteDoc(doc(dbfs,'profiles',id));await reloadData()};
+window.renderReport=function(){
+ document.getElementById('reportRows').innerHTML=db.students.length?db.students.map(s=>{const a=db.hifz.filter(x=>x.studentId===s.id),scores=a.map(x=>Number(x.score)).filter(x=>!isNaN(x)&&x>0),last=a[0]?.surah||'—';return '<tr><td>'+esc(s.name)+'</td><td>'+a.length+'</td><td>'+esc(last)+'</td><td>'+(scores.length?Math.round(scores.reduce((x,y)=>x+y,0)/scores.length):'—')+'</td></tr>'}).join(''):'<tr><td colspan="4" class="empty">Belum ada data santri.</td></tr>';
+};
+document.querySelectorAll('#santri .sectionhead .btn,#hafalan .sectionhead .btn,#pembimbing .sectionhead .btn').forEach(b=>b.classList.add('staff-only'));
 refresh();
 </script></body></html>
