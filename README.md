@@ -26,3 +26,13 @@ Versi ini adalah **prototipe antarmuka tahap awal**. Data disimpan di localStora
 - Karena itu, jangan masukkan data pribadi atau data santri sebenarnya dan jangan publikasikan sebagai sistem operasional dulu.
 
 Sebelum dipakai sungguhan, langkah berikutnya adalah menghubungkan Firebase Authentication, Firestore, dan Firebase Storage; membuat aturan keamanan agar hanya akun admin/ustaz dapat menulis data; serta membuat halaman publik hanya-baca untuk santri dan laporan. Kredensial Firebase harus berasal dari pemilik proyek dan tidak boleh ditebak atau ditanam sebagai rahasia di kode.
+
+
+## Fondasi Firebase (tahap persiapan)
+Repositori sekarang juga memuat:
+- `firebase-config.js.example`: contoh konfigurasi aplikasi web Firebase.
+- `firestore.rules`: aturan baca publik dan tulis terbatas untuk staf.
+- `storage.rules`: aturan foto publik dengan unggahan terbatas untuk staf.
+- `FIREBASE_SETUP.md`: panduan membuat proyek, menerapkan rules, dan menyiapkan admin pertama.
+
+**Catatan:** penambahan file ini belum berarti Firebase sudah aktif. Antarmuka `index.html` masih menggunakan localStorage dan belum memakai login/database Firebase. Integrasi kode dan pengujian tetap diperlukan sebelum operasional.
