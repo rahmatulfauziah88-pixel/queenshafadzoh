@@ -38,5 +38,20 @@ Jangan membuat fitur pendaftaran admin terbuka di website. Peran staf hanya bole
 ## 5. Privasi santri
 Aturan di atas sengaja mengikuti kebutuhan direktori publik. Sebelum mengaktifkannya, pastikan pesantren memiliki persetujuan wali santri untuk menampilkan nama lengkap, foto, dan laporan hafalan. Jangan menyimpan alamat rumah, nomor telepon, tanggal lahir, atau informasi pribadi lain di koleksi publik.
 
-## Status
-Ini adalah fondasi konfigurasi dan aturan keamanan. Antarmuka saat ini masih prototipe berbasis penyimpanan browser; file aturan ini belum otomatis menghubungkan formulir ke Firebase. Integrasi aplikasi, login, unggah foto, sinkronisasi, dan pengujian lintas akun/perangkat harus diselesaikan sebelum dipakai operasional.
+## 6. Aktifkan layanan dan terbitkan rules
+1. Di Firebase Console, buka Authentication > Get started > Sign-in method > Email/Password, aktifkan lalu Save.
+2. Buka Firestore Database > Create database. Setelah database dibuat, buka tab Rules, tempel isi `firestore.rules`, lalu Publish.
+3. Buka Storage > Get started. Setelah bucket dibuat, buka Rules, tempel isi `storage.rules`, lalu Publish.
+4. Di Authentication > Settings > Authorized domains, pastikan domain tempat website akan dibuka ditambahkan (misalnya domain GitHub Pages jika nanti dipakai).
+
+## 7. Login pertama
+1. Authentication > Users > Add user: buat email dan password admin.
+2. Buka Firestore Data, buat koleksi `staff`.
+3. Buat dokumen dengan Document ID sama persis dengan UID admin dari Authentication > Users.
+4. Tambahkan field `role` bertipe string bernilai `admin`, dan field `name` bertipe string.
+5. Untuk ustaz/ustazah, buat akun di Authentication lalu admin menambahkan dokumen `staff/{UID}` dengan `role` bernilai `ustaz`.
+
+## Status integrasi
+Kode `index.html` sekarang sudah menggunakan Firebase Authentication untuk login email/password, Firestore untuk membaca/menyimpan data santri, setoran dan profil, serta Firebase Storage untuk foto. Data publik dapat dibaca tanpa login; formulir pengelolaan hanya tampil untuk akun yang memiliki dokumen staf dengan role `admin` atau `ustaz`.
+
+**Belum siap operasional sampai pengelola membuat layanan Firestore dan Storage, menerbitkan rules, membuat akun admin dan dokumen role, menambahkan domain resmi ke Authorized domains, lalu menguji login, input, tampilan publik, dan foto.** Jangan masukkan data santri sebenarnya sebelum seluruh pengujian berhasil.
