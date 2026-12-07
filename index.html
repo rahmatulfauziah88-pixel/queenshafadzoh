@@ -36,7 +36,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import { getFirestore, collection, getDocs, addDoc, deleteDoc, doc, getDoc, setDoc, query, orderBy } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
-import { getStorage, ref, uploadBytes, getDownloadURL, deleteObject } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-storage.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBsucu2Gry-WKFjxrXiwIsjOmVUHygBc20",
@@ -46,7 +45,7 @@ const firebaseConfig = {
   messagingSenderId: "430990223437",
   appId: "1:430990223437:web:cf9154cd292015d05e1404"
 };
-const app=initializeApp(firebaseConfig), auth=getAuth(app), dbfs=getFirestore(app), storage=getStorage(app);
+const app=initializeApp(firebaseConfig), auth=getAuth(app), dbfs=getFirestore(app);
 let db={students:[],hifz:[],profiles:[]}, currentUser=null, staffRole=null;
 const initialProfiles=[
  {id:'p1',name:'KH. Mahfudz Sibawaihi',role:'Pengasuh',photoUrl:''},
@@ -97,15 +96,6 @@ document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>go(b.dataset.p
 function openModal(title,html,submit){document.getElementById('modalTitle').textContent=title;const f=document.getElementById('modalForm');f.innerHTML=html;f.onsubmit=async e=>{e.preventDefault();try{await submit(new FormData(f))}catch(err){console.error(err);alert('Gagal menyimpan: '+err.message)}};document.getElementById('modal').classList.add('show')}
 function closeModal(){document.getElementById('modal').classList.remove('show')}
 function field(label,name,type='text',required=true,extra=''){return '<div class="field"><label>'+label+'</label><input name="'+name+'" type="'+type+'" '+(required?'required':'')+' '+extra+'></div>'}
-async function uploadPhoto(file,folder){
- if(!file||!file.size)return '';
- if(file.size>5*1024*1024)throw new Error('Ukuran foto maksimal 5 MB.');
- if(!file.type.startsWith('image/'))throw new Error('File harus berupa gambar.');
- const path=folder+'/'+crypto.randomUUID()+'-'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
- const storageRef=ref(storage,'public/'+path);
- await uploadBytes(storageRef,file,{contentType:file.type});
- return await getDownloadURL(storageRef);
-}
 window.openLogin=function(){
  if(currentUser){if(confirm('Keluar dari akun staf?'))signOut(auth);return}
  openModal('Login Admin / Ustaz',field('Email akun staf','email','email')+field('Password','password','password')+'<button class="btn">Masuk</button><p class="muted">Akun dibuat oleh admin melalui Firebase Authentication. Pendaftaran publik tidak tersedia.</p>',async d=>{
@@ -117,8 +107,7 @@ window.openStudent=function(){
  if(!requireStaff())return;
  openModal('Tambah Data Santri',field('Nama lengkap','name')+'<div class="field"><label>Jenis kelamin</label><select name="gender" required><option value="">Pilih</option><option>Putra</option><option>Putri</option></select></div>'+field('Kelas / Halaqah','group','text',false)+field('Nama pembimbing','teacher','text',false)+field('Foto santri','photo','file',false,'accept="image/*"')+'<p class="muted">Foto diunggah ke Firebase Storage (maksimal 5 MB).</p><button class="btn">Simpan santri</button>',async d=>{
   if(!requireStaff())return;
-  const photoUrl=await uploadPhoto(d.get('photo'),'students');
-  await addDoc(collection(dbfs,'students'),{name:d.get('name'),gender:d.get('gender'),group:d.get('group'),teacher:d.get('teacher'),photoUrl,createdAt:new Date().toISOString()});
+  await addDoc(collection(dbfs,'students'),{name:d.get('name'),gender:d.get('gender'),group:d.get('group'),teacher:d.get('teacher'),photoUrl:'',createdAt:new Date().toISOString()});
   await reloadData();closeModal();
  });
 };
@@ -143,9 +132,9 @@ window.renderHifz=function(){
 };
 window.openProfile=function(){
  if(!requireStaff())return;
- openModal('Tambah Profil Pengasuh / Pembimbing',field('Nama lengkap','name')+'<div class="field"><label>Jabatan</label><select name="role"><option>Pengasuh</option><option>Pembimbing Tahfidz</option><option>Ustaz</option><option>Ustazah</option></select></div>'+field('Foto','photo','file',false,'accept="image/*"')+'<button class="btn">Simpan profil</button>',async d=>{
-  if(!requireStaff())return;const photoUrl=await uploadPhoto(d.get('photo'),'profiles');
-  await addDoc(collection(dbfs,'profiles'),{name:d.get('name'),role:d.get('role'),photoUrl});await reloadData();closeModal();
+ openModal('Tambah Profil Pengasuh / Pembimbing',field('Nama lengkap','name')+'<div class="field"><label>Jabatan</label><select name="role"><option>Pengasuh</option><option>Pembimbing Tahfidz</option><option>Ustaz</option><option>Ustazah</option></select></div>'+'<button class="btn">Simpan profil</button>',async d=>{
+  if(!requireStaff())return;
+  await addDoc(collection(dbfs,'profiles'),{name:d.get('name'),role:d.get('role'),photoUrl:''});await reloadData();closeModal();
  });
 };
 window.renderProfiles=function(){
