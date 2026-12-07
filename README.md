@@ -18,14 +18,16 @@ Portal awal monitoring tahfidz Al-Qur'an dengan tema navy blue dan putih.
 ## Cara melihat
 Buka `index.html` di browser, atau aktifkan GitHub Pages melalui Settings → Pages → Deploy from a branch → main → /(root).
 
-## PENTING — status penyimpanan dan keamanan
-Versi ini adalah **prototipe antarmuka tahap awal**. Data disimpan di localStorage browser/perangkat yang digunakan. Artinya:
-- Data tidak otomatis tersinkron ke HP wali santri atau perangkat ustaz lain.
-- Upload foto hanya tersimpan di browser tersebut.
-- Belum ada autentikasi admin/ustaz yang aman.
-- Karena itu, jangan masukkan data pribadi atau data santri sebenarnya dan jangan publikasikan sebagai sistem operasional dulu.
+## Status integrasi Firebase
+- Firebase Authentication: login email/password sudah terhubung di kode.
+- Firestore: baca publik dan penyimpanan data santri, setoran, serta profil sudah dihubungkan.
+- Firebase Storage: unggah foto sudah dihubungkan (maksimal 5 MB).
+- UI: tombol pengelolaan hanya ditampilkan untuk akun yang memiliki dokumen staf dengan role admin/ustaz.
+- Konfigurasi web Firebase sudah dimasukkan ke aplikasi.
 
-Sebelum dipakai sungguhan, langkah berikutnya adalah menghubungkan Firebase Authentication, Firestore, dan Firebase Storage; membuat aturan keamanan agar hanya akun admin/ustaz dapat menulis data; serta membuat halaman publik hanya-baca untuk santri dan laporan. Kredensial Firebase harus berasal dari pemilik proyek dan tidak boleh ditebak atau ditanam sebagai rahasia di kode.
+**Belum operasional:** pemilik proyek masih harus mengaktifkan Authentication, membuat Firestore dan Storage, menerbitkan rules dari file `firestore.rules` dan `storage.rules`, membuat akun admin serta dokumen `staff/{UID}`, dan menambahkan domain hosting ke Authorized domains. Ikuti `FIREBASE_SETUP.md`.
+
+Jangan masukkan data santri sebenarnya sebelum seluruh konfigurasi dan pengujian selesai. Direktori dan laporan dapat dibaca publik sesuai rancangan; pastikan persetujuan wali santri untuk nama, foto, dan laporan sudah diperoleh. Jangan masukkan data pribadi sensitif.
 
 
 ## Fondasi Firebase (tahap persiapan)
