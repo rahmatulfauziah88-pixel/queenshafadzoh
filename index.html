@@ -85,15 +85,15 @@ async function reloadData(){
   }
   const [students,hifz,profiles]=await Promise.all([loadCollection('students'),loadCollection('hifz'),loadCollection('profiles')]);
   const initialStudents=[
-   {id:'seed-1',name:'Silviatu Aini binti Ali Makki',gender:'Putri',group:'',teacher:''},
-   {id:'seed-2',name:'Sakinatun Nayyiroh Ramadani binti Hasan Basri',gender:'Putri',group:'',teacher:''},
-   {id:'seed-3',name:'Wardah',gender:'Putri',group:'',teacher:''},
-   {id:'seed-4',name:'Nafisa Ardelia Putri',gender:'Putri',group:'',teacher:''},
-   {id:'seed-5',name:'Yuliana Putri binti Bukhari',gender:'Putri',group:'',teacher:''},
-   {id:'seed-6',name:'Annisa Zahrotul Aulia binti Bashori Alwi',gender:'Putri',group:'',teacher:''},
-   {id:'seed-7',name:'Fina Mufidah binti Hadi Wahyono',gender:'Putri',group:'',teacher:''},
-   {id:'seed-8',name:'Faridatul Hasanah binti Ari Athoillah',gender:'Putri',group:'',teacher:''},
-   {id:'seed-9',name:'Finzi Malika Zahra binti Widianto',gender:'Putri',group:'',teacher:''}
+   {id:'seed-1',name:'Silviatu Aini binti Ali Makki',gender:'Putri',group:'',teacher:'',photoUrl:'assets/santri/santri-01.webp'},
+   {id:'seed-2',name:'Sakinatun Nayyiroh Ramadani binti Hasan Basri',gender:'Putri',group:'',teacher:'',photoUrl:'assets/santri/santri-02.webp'},
+   {id:'seed-3',name:'Wardah',gender:'Putri',group:'',teacher:'',photoUrl:'assets/santri/santri-03.webp'},
+   {id:'seed-4',name:'Nafisa Ardelia Putri',gender:'Putri',group:'',teacher:'',photoUrl:'assets/santri/santri-04.webp'},
+   {id:'seed-5',name:'Yuliana Putri binti Bukhari',gender:'Putri',group:'',teacher:'',photoUrl:'assets/santri/santri-05.webp'},
+   {id:'seed-6',name:'Annisa Zahrotul Aulia binti Bashori Alwi',gender:'Putri',group:'',teacher:'',photoUrl:'assets/santri/santri-06.webp'},
+   {id:'seed-7',name:'Fina Mufidah binti Hadi Wahyono',gender:'Putri',group:'',teacher:'',photoUrl:'assets/santri/santri-07.webp'},
+   {id:'seed-8',name:'Faridatul Hasanah binti Ari Athoillah',gender:'Putri',group:'',teacher:'',photoUrl:'assets/santri/santri-08.webp'},
+   {id:'seed-9',name:'Finzi Malika Zahra binti Widianto',gender:'Putri',group:'',teacher:'',photoUrl:'assets/santri/santri-09.webp'}
   ];
   db={students:students.length?students:initialStudents,hifz,profiles:profiles.length?profiles:initialProfiles};
   refresh();renderStudents();if(isStaff()){renderHifz();renderReport()}renderProfiles();
