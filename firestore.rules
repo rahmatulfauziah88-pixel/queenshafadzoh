@@ -12,31 +12,31 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/staff/$(request.auth.uid))
         && get(/databases/$(database)/documents/staff/$(request.auth.uid)).data.role == 'admin';
     }
-    match /staff/{uid} {
-      allow read: if signedIn() && (request.auth.uid == uid || adminRole());
-      allow create, update, delete: if adminRole();
-    }
+
     match /students/{id} {
-      allow read: if staffRole();
-      allow create, update, delete: if adminRole();
+      allow read: if true;
+      allow write: if adminRole();
     }
     match /hifz/{id} {
-      allow read: if staffRole();
-      allow create, update, delete: if staffRole();
-    }
-    // A private random token is the guardian's credential. Do not allow listing portal documents.
-    match /guardianPortals/{token} {
-      allow get: if true;
-      allow list: if false;
-      allow create, update, delete: if adminRole();
-      match /reports/{reportId} {
-        allow get, list: if true;
-        allow create, update, delete: if staffRole();
-      }
+      allow read: if true;
+      allow write: if staffRole();
     }
     match /profiles/{id} {
       allow read: if true;
-      allow create, update, delete: if adminRole();
+      allow write: if adminRole();
+    }
+    match /guardianPortals/{token} {
+      allow get: if true;
+      allow list: if false;
+      allow write: if adminRole();
+      match /reports/{reportId} {
+        allow read: if true;
+        allow write: if staffRole();
+      }
+    }
+    match /staff/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || adminRole());
+      allow write: if adminRole();
     }
     match /{document=**} {
       allow read, write: if false;
