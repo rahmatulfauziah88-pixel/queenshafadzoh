@@ -41,7 +41,7 @@ body{background-image:radial-gradient(ellipse at 8% 0%,#e7efe5 0,transparent 34%
  <div class="grid2"><div class="panel"><h2>Profil Pesantren</h2><p><b>PP Nurul Wafa Queen</b></p><p class="muted">Pengasuh: KH. Mahfudz Sibawaihi dan Neng Hajjah Sofiatun Amaliyah</p><p class="muted">Alamat: Desa Demung, Kecamatan Besuki, Kabupaten Situbondo, Jawa Timur</p><p class="muted">Pembimbing Tahfidz: Neng Rahma</p><div class="actions"><button class="btn secondary" onclick="go('pembimbing')">Kelola profil</button></div></div><div class="panel"><h2>Mulai menggunakan</h2><div class="barrow"><div class="barhead"><span>1. Tambahkan data santri</span><b>Langkah 1</b></div><div class="bar"><i style="width:33%"></i></div></div><div class="barrow"><div class="barhead"><span>2. Catat setoran hafalan</span><b>Langkah 2</b></div><div class="bar"><i style="width:66%"></i></div></div><div class="barrow"><div class="barhead"><span>3. Pantau laporan</span><b>Langkah 3</b></div><div class="bar"><i style="width:100%"></i></div></div></div></div>
  <div class="note"><b>Informasi data:</b> Website mengambil data santri dan setoran dari Cloud Firestore. Jika daftar masih kosong, berarti belum ada data yang dimasukkan. Admin dan pembina dapat mengisi data setelah masuk menggunakan akun staf.</div>
 </section>
-<section id="santri" class="page hidden"><div class="sectionhead"><div><h1>Data Santri</h1><p>Direktori santri yang dapat dilihat pengunjung.</p></div><button class="btn" onclick="openStudent()">＋ Tambah santri</button></div><div class="toolbar"><input id="searchStudent" placeholder="Cari nama santri..." oninput="renderStudents()"><select id="filterGender" onchange="renderStudents()"><option value="">Semua</option><option>Putra</option><option>Putri</option></select></div><div id="studentCards" class="cards"></div></section>
+<section id="santri" class="page hidden"><div class="sectionhead"><div><h1>Data Santri</h1><p>Direktori santri yang dapat dilihat pengunjung.</p></div><div class="actions"><button class="btn secondary staff-only" onclick="seedInitialStudents()">Isi data awal (9 santri)</button><button class="btn" onclick="openStudent()">＋ Tambah santri</button></div></div><div class="toolbar"><input id="searchStudent" placeholder="Cari nama santri..." oninput="renderStudents()"><select id="filterGender" onchange="renderStudents()"><option value="">Semua</option><option>Putra</option><option>Putri</option></select></div><div id="studentCards" class="cards"></div></section>
 <section id="hafalan" class="page hidden"><div class="sectionhead"><div><h1>Setoran Hafalan</h1><p>Catat ziyadah dan murajaah santri.</p></div><button class="btn" onclick="openHifz()">＋ Input setoran</button></div><div class="toolbar"><input id="searchHifz" placeholder="Cari nama atau surah..." oninput="renderHifz()"></div><div class="tablewrap"><table><thead><tr><th>Tanggal</th><th>Santri</th><th>Jenis</th><th>Surah & Ayat</th><th>Nilai</th><th>Catatan</th></tr></thead><tbody id="hifzRows"></tbody></table></div></section>
 <section id="pembimbing" class="page hidden"><div class="sectionhead"><div><h1>Pengasuh & Pembimbing</h1><p>Profil pimpinan dan pembimbing tahfidz pesantren.</p></div><button class="btn" onclick="openProfile()">＋ Tambah profil</button></div><div id="profileCards" class="profilegrid"></div></section>
 <section id="laporan" class="page hidden"><div class="sectionhead"><div><h1>Laporan Tahfidz</h1><p>Ringkasan riwayat setoran yang tercatat.</p></div><button class="btn secondary" onclick="window.print()">Cetak / Simpan PDF</button></div><div class="stats"><div class="stat"><span>Total santri</span><strong id="reportSantri">0</strong></div><div class="stat"><span>Total setoran</span><strong id="reportSetoran">0</strong></div></div><div class="tablewrap"><table><thead><tr><th>Nama Santri</th><th>Jumlah Setoran</th><th>Surah Terakhir</th><th>Rata-rata Nilai</th></tr></thead><tbody id="reportRows"></tbody></table></div></section>
@@ -145,6 +145,32 @@ window.openStudent=function(){
   const link=location.origin+location.pathname+'?wali='+token;
   await reloadData();closeModal();alert('Tautan pribadi wali berhasil dibuat. Kirim tautan ini kepada wali santri:\\n\\n'+link);
  });
+};
+window.seedInitialStudents=async function(){
+ if(!isAdmin()){alert('Hanya admin yang dapat memasukkan data awal.');return}
+ const roster=[
+  'Silviatu Aini binti Ali Makki',
+  'Sakinatun Nayyiroh Ramadani binti Hasan Basri',
+  'Wardah',
+  'Nafisa Ardelia Putri',
+  'Yuliana Putri binti Bukhari',
+  'Annisa Zahrotul Aulia binti Bashori Alwi',
+  'Fina Mufidah binti Hadi Wahyono',
+  'Faridatul Hasanah binti Ari Athoillah',
+  'Finzi Malika Zahra binti Widianto'
+ ];
+ const existing=new Set(db.students.map(x=>(x.name||'').trim().toLocaleLowerCase('id')));
+ const missing=roster.filter(name=>!existing.has(name.toLocaleLowerCase('id')));
+ if(!missing.length){alert('Data awal sudah ada. Tidak ada data ganda yang ditambahkan.');return}
+ if(!confirm('Masukkan '+missing.length+' santri dari daftar data awal? Data yang sudah ada tidak akan digandakan.'))return;
+ for(const name of missing){
+  const token=crypto.randomUUID().replaceAll('-','');
+  const student={name,gender:'Putri',group:'',teacher:'',photoUrl:'',guardianToken:token,createdAt:new Date().toISOString()};
+  const ref=await addDoc(collection(dbfs,'students'),student);
+  await setDoc(doc(dbfs,'guardianPortals',token),{studentId:ref.id,name,gender:'Putri',group:'',teacher:'',createdAt:student.createdAt});
+ }
+ await reloadData();
+ alert(missing.length+' data santri berhasil dimasukkan. Lengkapi kelas/ halaqah dan pembimbing melalui pengelolaan data berikutnya.');
 };
 window.renderStudents=function(){
  const q=(document.getElementById('searchStudent')?.value||'').toLowerCase(),g=document.getElementById('filterGender')?.value||'';
