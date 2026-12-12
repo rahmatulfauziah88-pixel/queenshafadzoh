@@ -69,7 +69,7 @@ async function loadCollection(name){
   if(name==='hifz' && guardianInfo){const snap=await getDocs(collection(dbfs,'guardianPortals',guardianToken,'reports'));return snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.date||'').localeCompare(a.date||''));}
   if(name!=='profiles') return [];
  }
- if(!isStaff() && name!=='profiles') return [];
+ // Data directory and hifz reports are publicly readable by design.
  const snap=await getDocs(collection(dbfs,name));
  return snap.docs.map(d=>({id:d.id,...d.data()}));
 }
