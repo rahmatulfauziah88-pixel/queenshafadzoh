@@ -98,7 +98,18 @@ async function reloadData(){
    if(!guardianInfo){alert('Tautan wali tidak valid atau sudah tidak aktif. Hubungi pengelola pesantren.');}
   }
   const [students,hifz,profiles]=await Promise.all([loadCollection('students'),loadCollection('hifz'),loadCollection('profiles')]);
-  db={students,hifz,profiles:profiles.length?profiles:initialProfiles};
+  const initialStudents=[
+   {id:'seed-1',name:'Silviatu Aini binti Ali Makki',gender:'Putri',group:'',teacher:''},
+   {id:'seed-2',name:'Sakinatun Nayyiroh Ramadani binti Hasan Basri',gender:'Putri',group:'',teacher:''},
+   {id:'seed-3',name:'Wardah',gender:'Putri',group:'',teacher:''},
+   {id:'seed-4',name:'Nafisa Ardelia Putri',gender:'Putri',group:'',teacher:''},
+   {id:'seed-5',name:'Yuliana Putri binti Bukhari',gender:'Putri',group:'',teacher:''},
+   {id:'seed-6',name:'Annisa Zahrotul Aulia binti Bashori Alwi',gender:'Putri',group:'',teacher:''},
+   {id:'seed-7',name:'Fina Mufidah binti Hadi Wahyono',gender:'Putri',group:'',teacher:''},
+   {id:'seed-8',name:'Faridatul Hasanah binti Ari Athoillah',gender:'Putri',group:'',teacher:''},
+   {id:'seed-9',name:'Finzi Malika Zahra binti Widianto',gender:'Putri',group:'',teacher:''}
+  ];
+  db={students:students.length?students:initialStudents,hifz,profiles:profiles.length?profiles:initialProfiles};
   refresh();renderStudents();renderHifz();renderProfiles();renderReport();
  }catch(e){console.error(e);alert('Gagal memuat data Firebase. Periksa Firestore Rules dan koneksi. '+e.message)}
 }
