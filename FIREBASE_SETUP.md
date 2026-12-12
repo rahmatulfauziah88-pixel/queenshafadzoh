@@ -55,3 +55,20 @@ Aturan di atas sengaja mengikuti kebutuhan direktori publik. Sebelum mengaktifka
 Kode `index.html` sekarang sudah menggunakan Firebase Authentication untuk login email/password, Firestore untuk membaca/menyimpan data santri, setoran dan profil, serta Firebase Storage untuk foto. Data publik dapat dibaca tanpa login; formulir pengelolaan hanya tampil untuk akun yang memiliki dokumen staf dengan role `admin` atau `ustaz`.
 
 **Belum siap operasional sampai pengelola membuat layanan Firestore dan Storage, menerbitkan rules, membuat akun admin dan dokumen role, menambahkan domain resmi ke Authorized domains, lalu menguji login, input, tampilan publik, dan foto.** Jangan masukkan data santri sebenarnya sebelum seluruh pengujian berhasil.
+
+
+## 8. Akun wali santri (portal pribadi)
+1. Admin membuat akun wali melalui Firebase Console > Authentication > Users > Add user.
+2. Salin UID akun wali dari daftar Users.
+3. Di Firestore buat dokumen pada koleksi `parents` dengan Document ID sama persis dengan UID tersebut, field `role` bertipe string bernilai `wali`, dan field `name` bertipe string.
+4. Saat admin menambahkan data santri di website, isi kolom **UID akun wali** dengan UID tadi. Satu akun wali dapat dihubungkan ke lebih dari satu santri dengan memakai UID yang sama.
+5. Setiap setoran baru otomatis membawa UID wali dari data santri. Wali hanya dapat membaca dokumen santri dan setoran yang memiliki `parentUid` sama dengan UID login.
+6. Uji dengan dua akun wali berbeda. Pastikan akun pertama tidak bisa membaca santri atau laporan milik akun kedua.
+
+## 9. Keamanan dan batasan saat ini
+- `firestore.rules` telah diubah agar data santri dan setoran tidak bisa dibaca publik. Profil pengasuh/pembimbing tetap dapat dibaca publik.
+- Admin mengelola data santri dan akun; pembina dapat memasukkan setoran; wali hanya membaca data anak yang ditautkan.
+- Akun wali dan dokumen `parents/{UID}` harus dibuat manual oleh admin di Firebase Console pada tahap ini.
+- Data setoran lama yang belum memiliki field `parentUid` tidak akan terlihat pada portal wali. Admin perlu mengisi field tersebut pada setiap dokumen lama yang sesuai sebelum wali memakai portal.
+- Form foto belum terhubung ke Firebase Storage; jangan mengandalkan unggah foto dari formulir sampai integrasi tersebut diselesaikan.
+- Pengujian keamanan langsung ke proyek Firebase dan deployment hosting belum dapat dilakukan dari perubahan kode GitHub saja.
