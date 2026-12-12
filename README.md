@@ -1,6 +1,6 @@
 # Queenshafadzoh — PP Nurul Wafa Queen
 
-Portal awal monitoring tahfidz Al-Qur'an dengan tema navy blue dan putih.
+Portal monitoring tahfidz Al-Qur'an PP Nurul Wafa Queen. Alamat resmi: Desa Demung, Kecamatan Besuki, Kabupaten Situbondo, Jawa Timur.
 
 ## Isi versi awal
 - Dashboard ringkas
@@ -11,6 +11,7 @@ Portal awal monitoring tahfidz Al-Qur'an dengan tema navy blue dan putih.
 - Tampilan responsif untuk HP dan komputer
 
 ## Identitas awal
+- Alamat: Desa Demung, Kecamatan Besuki, Kabupaten Situbondo, Jawa Timur
 - Pengasuh: KH. Mahfudz Sibawaihi
 - Pengasuh: Neng Hajjah Sofiatun Amaliyah
 - Pembimbing Tahfidz: Neng Rahma
@@ -19,15 +20,14 @@ Portal awal monitoring tahfidz Al-Qur'an dengan tema navy blue dan putih.
 Buka `index.html` di browser, atau aktifkan GitHub Pages melalui Settings → Pages → Deploy from a branch → main → /(root).
 
 ## Status integrasi Firebase
-- Firebase Authentication: login email/password sudah terhubung di kode.
-- Firestore: baca publik dan penyimpanan data santri, setoran, serta profil sudah dihubungkan.
-- Firebase Storage: unggah foto sudah dihubungkan (maksimal 5 MB).
-- UI: tombol pengelolaan hanya ditampilkan untuk akun yang memiliki dokumen staf dengan role admin/ustaz.
-- Konfigurasi web Firebase sudah dimasukkan ke aplikasi.
+- Kode saat ini memuat Firebase Authentication dan Firestore untuk akun staf, data santri, setoran, serta profil.
+- Konfigurasi Firebase web telah tertanam di `index.html`.
+- Form unggah foto belum selesai diintegrasikan dengan Firebase Storage.
+- Akses wali santri dan pembatasan laporan per anak belum tersedia.
 
-**Belum operasional:** pemilik proyek masih harus mengaktifkan Authentication, membuat Firestore dan Storage, menerbitkan rules dari file `firestore.rules` dan `storage.rules`, membuat akun admin serta dokumen `staff/{UID}`, dan menambahkan domain hosting ke Authorized domains. Ikuti `FIREBASE_SETUP.md`.
+**Belum siap operasional:** akses wali santri belum dibangun, integrasi unggah foto belum selesai, dan Firebase perlu diuji langsung di Console. Jangan gunakan data santri sebenarnya sampai kontrol akses wali dan aturan keamanan selesai diuji.
 
-Jangan masukkan data santri sebenarnya sebelum seluruh konfigurasi dan pengujian selesai. Direktori dan laporan dapat dibaca publik sesuai rancangan; pastikan persetujuan wali santri untuk nama, foto, dan laporan sudah diperoleh. Jangan masukkan data pribadi sensitif.
+Jangan masukkan data santri sebenarnya sebelum seluruh konfigurasi dan pengujian selesai. Data santri dan laporan hafalan tidak boleh dibuka untuk umum. Sebelum dipakai, batasi akses laporan hanya untuk staf berwenang dan wali yang terhubung dengan anaknya. Jangan masukkan data pribadi sensitif.
 
 
 ## Fondasi Firebase (tahap persiapan)
