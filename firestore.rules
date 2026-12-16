@@ -24,6 +24,12 @@ service cloud.firestore {
     match /attendance/{id} {
       allow read, write: if staffRole();
     }
+    match /siteStats/visitors {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasOnly(['count']) && request.resource.data.count == 1;
+      allow update: if request.resource.data.keys().hasOnly(['count']) && request.resource.data.count == resource.data.count + 1;
+      allow delete: if false;
+    }
     match /profiles/{id} {
       allow read: if true;
       allow write: if adminRole();
