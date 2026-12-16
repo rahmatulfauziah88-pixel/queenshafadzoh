@@ -111,8 +111,8 @@ document.querySelectorAll('.reveal').forEach(e=>ob.observe(e));
 
 function sel(opts,v){const s=document.createElement('select');opts.forEach(o=>{const x=h('option','',o);x.value=o;s.appendChild(x)});if(v)s.value=v;return s}
 function lab(t,el){const l=h('label','f');l.append(h('span','',t),el);return l}
-function openS(i){
-  cur=i;const L=(ST.lap[i]||[]).slice().sort((a,b)=>(b.tgl+b.id).localeCompare(a.tgl+a.id));
+async function openS(i){
+  cur=i;if(firebase.apps.length){try{const ss=await db.collection('students').where('name','==',ST.students[i]).limit(1).get();if(!ss.empty){const rs=await db.collection('hifz').where('studentId','==',ss.docs[0].id).get();if(!rs.empty)ST.lap[i]=rs.docs.map(d=>{const v=d.data();return{id:v.legacyId||d.id,tgl:v.date||v.tgl||'',majlis:v.majlis||'Maghrib',hadir:v.kehadiran||v.hadir||'Hadir',jenis:v.kind||v.jenis||'',materi:v.surah||v.materi||'',nilai:v.nilai||'',catatan:v.catatan||''}})}}catch(e){console.error('Gagal memuat laporan Firebase',e)}}const L=(ST.lap[i]||[]).slice().sort((a,b)=>(b.tgl+b.id).localeCompare(a.tgl+a.id));
   const p=document.getElementById('panel');p.textContent='';
   const top=h('div','ph');const im=document.createElement('img');im.src=IM.s[i];im.alt='';
   const t=h('div');t.append(h('span','eyebrow','PERKEMBANGAN PESERTA'),h('h3','',ST.students[i]));
