@@ -156,8 +156,8 @@ document.getElementById('md').onclick=e=>{if(e.target.id==='md')closeS()};
 function build(){
   const g=id=>document.getElementById(id).textContent;
   return '<!doctype html><html lang="id"><head>'+HEAD+'<style id="css">'+g('css')+'</style></head><body><div id="root"></div>'
-   +'<script type="application/json" id="imgs">'+g('imgs')+'</script>'
-   +'<script type="application/json" id="data">'+JSON.stringify(ST).replace(/</g,'\\u003c')+'</script>'
+   +'<script type="application/json" id="imgs">'+g('imgs')+'<\\/script>'
+   +'<script type="application/json" id="data">'+JSON.stringify(ST).replace(/</g,'\\u003c')+'<\\/script>'
    +'<script id="app">'+g('app')+'</script></body></html>';
 }
 function note(t){const b=document.getElementById('bar');b.textContent='';b.appendChild(h('div','adm',t))}
