@@ -15,7 +15,7 @@
 <aside class="side">
  <div class="brand"><div class="logo">ق</div><div><b>QUEENSHAFADZOH</b><small>PP Nurul Wafa Queen</small></div></div>
  <div><div class="navlabel">MENU UTAMA</div><nav class="nav" id="nav">
- <button class="active" data-page="dashboard">▦ &nbsp; Dashboard</button><button data-page="santri">♙ &nbsp; Data Santri</button><button data-page="hafalan" class="staff-only hidden">▤ &nbsp; Setoran Hafalan</button><button data-page="pembimbing">♧ &nbsp; Pengasuh & Pembimbing</button><button data-page="laporan" class="staff-only hidden">▥ &nbsp; Laporan</button>
+ <button class="active" data-page="dashboard">▦ &nbsp; Dashboard</button><button data-page="santri">♙ &nbsp; Data Santri</button><button data-page="hafalan" class="staff-only hidden">▤ &nbsp; Setoran Hafalan</button><button data-page="kehadiran" class="staff-only hidden">◷ &nbsp; Kehadiran</button><button data-page="pembimbing">♧ &nbsp; Pengasuh & Pembimbing</button><button data-page="laporan" class="staff-only hidden">▥ &nbsp; Laporan</button>
  </nav></div>
  <div class="sidefoot">Sistem Informasi Tahfidz Al-Qur'an<br>Versi awal · 2026</div>
 </aside>
@@ -29,6 +29,7 @@
 </section>
 <section id="santri" class="page hidden"><div class="sectionhead"><div><h1>Data Santri</h1><p>Direktori santri yang dapat dilihat pengunjung.</p></div><div class="actions"><button class="btn secondary staff-only" onclick="seedInitialStudents()">Isi data awal (9 santri)</button><button class="btn" onclick="openStudent()">＋ Tambah santri</button></div></div><div class="toolbar"><input id="searchStudent" placeholder="Cari nama santri..." oninput="renderStudents()"><select id="filterGender" onchange="renderStudents()"><option value="">Semua</option><option>Putra</option><option>Putri</option></select></div><div id="studentCards" class="cards"></div></section>
 <section id="hafalan" class="page hidden"><div class="sectionhead"><div><h1>Setoran Hafalan</h1><p>Catat ziyadah dan murajaah santri.</p></div><button class="btn" onclick="openHifz()">＋ Input setoran</button></div><div class="toolbar"><input id="searchHifz" placeholder="Cari nama atau surah..." oninput="renderHifz()"></div><div class="tablewrap"><table><thead><tr><th>Tanggal</th><th>Santri</th><th>Jenis</th><th>Surah & Ayat</th><th>Nilai</th><th>Catatan</th></tr></thead><tbody id="hifzRows"></tbody></table></div></section>
+<section id="kehadiran" class="page hidden"><div class="sectionhead"><div><h1>Kehadiran Majlis</h1><p>Catat kehadiran santri pada majlis Maghrib dan Jam 9 Malam.</p></div><button class="btn" onclick="openAttendance()">＋ Input kehadiran</button></div><div class="toolbar"><input id="searchAttendance" placeholder="Cari nama santri..." oninput="renderAttendance()"></div><div class="tablewrap"><table><thead><tr><th>Tanggal</th><th>Santri</th><th>Majlis</th><th>Kehadiran</th><th>Catatan</th></tr></thead><tbody id="attendanceRows"></tbody></table></div></section>
 <section id="pembimbing" class="page hidden"><div class="sectionhead"><div><h1>Pengasuh & Pembimbing</h1><p>Profil pimpinan dan pembimbing tahfidz pesantren.</p></div><button class="btn" onclick="openProfile()">＋ Tambah profil</button></div><div id="profileCards" class="profilegrid"></div></section>
 <section id="laporan" class="page hidden"><div class="sectionhead"><div><h1>Laporan Tahfidz</h1><p>Ringkasan riwayat setoran yang tercatat.</p></div><button class="btn secondary" onclick="window.print()">Cetak / Simpan PDF</button></div><div class="stats"><div class="stat"><span>Total santri</span><strong id="reportSantri">0</strong></div><div class="stat"><span>Total setoran</span><strong id="reportSetoran">0</strong></div></div><div class="tablewrap"><table><thead><tr><th>Nama Santri</th><th>Jumlah Setoran</th><th>Surah Terakhir</th><th>Rata-rata Nilai</th></tr></thead><tbody id="reportRows"></tbody></table></div></section>
 <div class="footer">QUEENSHAFADZOH · PP NURUL WAFA QUEEN<br>Desa Demung, Kecamatan Besuki, Kabupaten Situbondo, Jawa Timur</div>
@@ -48,7 +49,7 @@ const firebaseConfig = {
   appId: "1:430990223437:web:cf9154cd292015d05e1404"
 };
 const app=initializeApp(firebaseConfig), auth=getAuth(app), dbfs=getFirestore(app);
-let db={students:[],hifz:[],profiles:[]}, currentUser=null, staffRole=null, parentMode=false, guardianToken=new URLSearchParams(location.search).get('wali'), guardianInfo=null;
+let db={students:[],hifz:[],attendance:[],profiles:[]}, currentUser=null, staffRole=null, parentMode=false, guardianToken=new URLSearchParams(location.search).get('wali'), guardianInfo=null;
 const initialProfiles=[
  {id:'p1',name:'KH. Mahfudz Sibawaihi',role:'Pengasuh',photoUrl:''},
  {id:'p2',name:'Neng Hajjah Sofiatun Amaliyah',role:'Pengasuh',photoUrl:''},
@@ -68,10 +69,11 @@ function requireStaff(){if(!isStaff()){alert('Fitur ini hanya untuk admin dan pe
 async function loadCollection(name){
  if(guardianToken && !isStaff()){
   if(name==='students') return guardianInfo?[guardianInfo]:[];
-  if(name==='hifz' && guardianInfo){const snap=await getDocs(collection(dbfs,'guardianPortals',guardianToken,'reports'));return snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.date||'').localeCompare(a.date||''));}
+  if((name==='hifz'||name==='attendance') && guardianInfo){const snap=await getDocs(collection(dbfs,'guardianPortals',guardianToken,'reports'));return snap.docs.map(d=>({id:d.id,...d.data()})).filter(x=>name==='hifz'?(x.recordType||'hifz')==='hifz':x.recordType==='attendance').sort((a,b)=>(b.date||'').localeCompare(a.date||''));}
   if(name!=='profiles') return [];
  }
- // Data directory and hifz reports are publicly readable by design.
+ // Laporan hanya dibaca staf atau melalui tautan wali pribadi.
+ if((name==='hifz'||name==='attendance')&&!isStaff()) return [];
  const snap=await getDocs(collection(dbfs,name));
  return snap.docs.map(d=>({id:d.id,...d.data()}));
 }
@@ -83,7 +85,7 @@ async function reloadData(){
    parentMode=!!guardianInfo;
    if(!guardianInfo){alert('Tautan wali tidak valid atau sudah tidak aktif. Hubungi pengelola pesantren.');}
   }
-  const [students,hifz,profiles]=await Promise.all([loadCollection('students'),loadCollection('hifz'),loadCollection('profiles')]);
+  const [students,hifz,attendance,profiles]=await Promise.all([loadCollection('students'),loadCollection('hifz'),loadCollection('attendance'),loadCollection('profiles')]);
   const initialStudents=[
    {id:'seed-1',name:'Silviatu Aini binti Ali Makki',gender:'Putri',group:'',teacher:'',photoUrl:'assets/santri/santri-01.webp'},
    {id:'seed-2',name:'Sakinatun Nayyiroh Ramadani binti Hasan Basri',gender:'Putri',group:'',teacher:'',photoUrl:'assets/santri/santri-02.webp'},
@@ -95,8 +97,8 @@ async function reloadData(){
    {id:'seed-8',name:'Faridatul Hasanah binti Ari Athoillah',gender:'Putri',group:'',teacher:'',photoUrl:'assets/santri/santri-08.webp'},
    {id:'seed-9',name:'Finzi Malika Zahra binti Widianto',gender:'Putri',group:'',teacher:'',photoUrl:'assets/santri/santri-09.webp'}
   ];
-  db={students:students.length?students:initialStudents,hifz,profiles:profiles.length?profiles:initialProfiles};
-  refresh();renderStudents();if(isStaff()){renderHifz();renderReport()}renderProfiles();
+  db={students:students.length?students:initialStudents,hifz,attendance,profiles:profiles.length?profiles:initialProfiles};
+  refresh();renderStudents();if(isStaff()){renderHifz();renderAttendance();renderReport()}renderProfiles();
  }catch(e){console.error(e);alert('Gagal memuat data Firebase. Periksa Firestore Rules dan koneksi. '+e.message)}
 }
 onAuthStateChanged(auth,async user=>{
@@ -119,7 +121,7 @@ function refresh(){
  document.getElementById('reportSantri').textContent=db.students.length;
  document.getElementById('reportSetoran').textContent=db.hifz.length;
 }
-function go(page){if(['hafalan','laporan'].includes(page)&&!isStaff()){alert('Laporan hanya tersedia setelah login admin/pembimbing.');return}document.querySelectorAll('.page').forEach(x=>x.classList.add('hidden'));document.getElementById(page).classList.remove('hidden');document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===page));if(page==='santri')renderStudents();if(page==='hafalan')renderHifz();if(page==='pembimbing')renderProfiles();if(page==='laporan')renderReport();window.scrollTo(0,0)}
+function go(page){if(['hafalan','kehadiran','laporan'].includes(page)&&!isStaff()){alert('Laporan hanya tersedia setelah login admin/pembimbing.');return}document.querySelectorAll('.page').forEach(x=>x.classList.add('hidden'));document.getElementById(page).classList.remove('hidden');document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===page));if(page==='santri')renderStudents();if(page==='hafalan')renderHifz();if(page==='kehadiran')renderAttendance();if(page==='pembimbing')renderProfiles();if(page==='laporan')renderReport();window.scrollTo(0,0)}
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>go(b.dataset.page));
 function openModal(title,html,submit){document.getElementById('modalTitle').textContent=title;const f=document.getElementById('modalForm');f.innerHTML=html;f.onsubmit=async e=>{e.preventDefault();try{await submit(new FormData(f))}catch(err){console.error(err);alert('Gagal menyimpan: '+err.message)}};document.getElementById('modal').classList.add('show')}
 function closeModal(){document.getElementById('modal').classList.remove('show')}
@@ -180,11 +182,25 @@ window.openHifz=function(){
  if(!requireStaff())return;if(!db.students.length){alert('Tambahkan data santri terlebih dahulu.');go('santri');return}
  openModal('Input Setoran Hafalan','<div class="field"><label>Nama santri</label><select name="student" required>'+db.students.map(s=>'<option value="'+s.id+'">'+esc(s.name)+'</option>').join('')+'</select></div>'+field('Tanggal','date','date',true)+'<div class="field"><label>Jenis setoran</label><select name="kind"><option>Ziyadah</option><option>Murajaah</option></select></div>'+field('Nama surah','surah')+field('Ayat awal','start','number')+field('Ayat akhir','end','number')+field('Nilai (0–100)','score','number',false,'min="0" max="100"')+'<div class="field"><label>Catatan ustaz</label><textarea name="note" rows="3"></textarea></div><button class="btn">Simpan setoran</button>',async d=>{
   if(!requireStaff())return;const s=db.students.find(x=>x.id===d.get('student'));
-  const report={student:s.name,studentId:s.id,date:d.get('date'),kind:d.get('kind'),surah:d.get('surah'),start:d.get('start'),end:d.get('end'),score:d.get('score'),note:d.get('note'),createdAt:new Date().toISOString()};
+  const report={recordType:'hifz',student:s.name,studentId:s.id,date:d.get('date'),kind:d.get('kind'),surah:d.get('surah'),start:d.get('start'),end:d.get('end'),score:d.get('score'),note:d.get('note'),createdAt:new Date().toISOString()};
   const reportRef=await addDoc(collection(dbfs,'hifz'),report);
   if(s.guardianToken) await setDoc(doc(dbfs,'guardianPortals',s.guardianToken,'reports',reportRef.id),report);
   await reloadData();closeModal();
  });
+};
+window.openAttendance=function(){
+ if(!requireStaff())return;if(!db.students.length){alert('Tambahkan data santri terlebih dahulu.');go('santri');return}
+ openModal('Input Kehadiran Majlis','<div class="field"><label>Nama santri</label><select name="student" required>'+db.students.map(s=>'<option value="'+s.id+'">'+esc(s.name)+'</option>').join('')+'</select></div>'+field('Tanggal','date','date',true,'value="'+new Date().toLocaleDateString('sv-SE')+'"')+'<div class="field"><label>Majlis</label><select name="majlis"><option>Maghrib</option><option>Jam 9 Malam</option></select></div><div class="field"><label>Status kehadiran</label><select name="status"><option>Hadir</option><option>Izin</option><option>Sakit</option><option>Alpa</option></select></div><div class="field"><label>Catatan</label><textarea name="note" rows="3"></textarea></div><button class="btn">Simpan kehadiran</button>',async d=>{
+  if(!requireStaff())return;const s=db.students.find(x=>x.id===d.get('student'));
+  const report={recordType:'attendance',student:s.name,studentId:s.id,date:d.get('date'),majlis:d.get('majlis'),status:d.get('status'),note:d.get('note'),createdAt:new Date().toISOString()};
+  const ref=await addDoc(collection(dbfs,'attendance'),report);
+  if(s.guardianToken) await setDoc(doc(dbfs,'guardianPortals',s.guardianToken,'reports',ref.id),report);
+  await reloadData();closeModal();
+ });
+};
+window.renderAttendance=function(){
+ const q=(document.getElementById('searchAttendance')?.value||'').toLowerCase(),a=db.attendance.filter(x=>(x.student||'').toLowerCase().includes(q));
+ document.getElementById('attendanceRows').innerHTML=a.length?a.map(x=>'<tr><td>'+esc(x.date)+'</td><td>'+esc(x.student)+'</td><td>'+esc(x.majlis)+'</td><td>'+esc(x.status)+'</td><td>'+esc(x.note||'—')+'</td></tr>').join(''):'<tr><td colspan="5" class="empty">Belum ada catatan kehadiran.</td></tr>';
 };
 window.renderHifz=function(){
  const q=(document.getElementById('searchHifz')?.value||'').toLowerCase(),a=db.hifz.filter(x=>((x.student||'')+' '+(x.surah||'')).toLowerCase().includes(q));
@@ -204,7 +220,7 @@ window.deleteProfile=async function(id){if(!isAdmin()||!confirm('Hapus profil in
 window.renderReport=function(){
  document.getElementById('reportRows').innerHTML=db.students.length?db.students.map(s=>{const a=db.hifz.filter(x=>x.studentId===s.id),scores=a.map(x=>Number(x.score)).filter(x=>!isNaN(x)&&x>0),last=a[0]?.surah||'—';return '<tr><td>'+esc(s.name)+'</td><td>'+a.length+'</td><td>'+esc(last)+'</td><td>'+(scores.length?Math.round(scores.reduce((x,y)=>x+y,0)/scores.length):'—')+'</td></tr>'}).join(''):'<tr><td colspan="4" class="empty">Belum ada data santri.</td></tr>';
 };
-document.querySelectorAll('#santri .sectionhead .btn,#hafalan .sectionhead .btn,#pembimbing .sectionhead .btn').forEach(b=>b.classList.add('staff-only'));
+document.querySelectorAll('#santri .sectionhead .btn,#hafalan .sectionhead .btn,#kehadiran .sectionhead .btn,#pembimbing .sectionhead .btn').forEach(b=>b.classList.add('staff-only'));
  if(parentMode){document.querySelectorAll('#nav button[data-page="santri"],#nav button[data-page="pembimbing"]').forEach(b=>b.classList.add('hidden'));document.querySelector('#nav button[data-page="dashboard"]').textContent='▦  Ringkasan Anak';document.querySelector('#nav button[data-page="laporan"]').textContent='▥  Laporan Anak';}
 refresh();
 </script></body></html>
