@@ -64,7 +64,7 @@ const J=id=>JSON.parse(document.getElementById(id).textContent);
 const IM=J('imgs'),ST=J('data');
 const firebaseConfig={apiKey:"AIzaSyBsucu2Gry-WKFjxrXiwIsjOmVUHygBc20",authDomain:"queenshafadzoh.firebaseapp.com",projectId:"queenshafadzoh",storageBucket:"queenshafadzoh.firebasestorage.app",messagingSenderId:"430990223437",appId:"1:430990223437:web:cf9154cd292015d05e1404"};firebase.initializeApp(firebaseConfig);const auth=firebase.auth(),db=firebase.firestore();
 const MJ=['Maghrib','Jam 9 Malam'],HD=['Hadir','Izin','Sakit','Alpa'];
-let adm=false,art=null,cur=null,staffRole=null;
+let adm=false,art=null,cur=null,staffRole=null,editingId=null;
 const h=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const tgl=s=>{const d=new Date(s+'T00:00:00');return isNaN(d)?s:d.toLocaleDateString('id-ID',{weekday:'short',day:'numeric',month:'short',year:'numeric'})};
 const today=()=>new Date().toLocaleDateString('sv-SE');
@@ -123,17 +123,17 @@ function openS(i){
   const last=L.find(e=>e.materi);const b=h('div','stat wide');b.append(h('b','',last?last.materi:'Belum ada'),h('span','','Setoran terakhir'+(last?' · '+tgl(last.tgl):'')));st.appendChild(b);
   p.appendChild(st);
   if(adm){
-    const f=h('div','form');f.appendChild(h('h4','','Tambah laporan (admin)'));
-    const d=document.createElement('input');d.type='date';d.value=today();
-    const mj=sel(MJ),hd=sel(HD),jn=sel(['Setoran baru','Murajaah','Tasmi’']),nl=sel(['Lancar','Cukup','Perlu diulang']);
-    const mt=document.createElement('input');mt.placeholder='Contoh: Al-Mulk ayat 1–10';
-    const ct=document.createElement('textarea');ct.rows=2;ct.placeholder='Catatan untuk orang tua (opsional)';
+    const f=h('div','form');f.appendChild(h('h4','',editingId?'Edit laporan':'Tambah laporan (admin)'));const old=editingId?L.find(z=>z.id===editingId):null;
+    const d=document.createElement('input');d.type='date';d.value=old?old.tgl:today();
+    const mj=sel(MJ,old&&old.majlis),hd=sel(HD,old&&old.hadir),jn=sel(['Setoran baru','Murajaah','Tasmi’'],old&&old.jenis),nl=sel(['Lancar','Cukup','Perlu diulang'],old&&old.nilai);
+    const mt=document.createElement('input');mt.placeholder='Contoh: Al-Mulk ayat 1–10';mt.value=old?old.materi||'':'';
+    const ct=document.createElement('textarea');ct.rows=2;ct.placeholder='Catatan untuk orang tua (opsional)';ct.value=old?old.catatan||'':'';
     const hf=h('div');hf.append(lab('Jenis',jn),lab('Surat / ayat',mt),lab('Nilai',nl));
     hd.onchange=()=>hf.style.display=hd.value==='Hadir'?'':'none';
     const sv=h('button','btn','Simpan laporan');
-    sv.onclick=()=>{const e={id:Date.now().toString(36),tgl:d.value||today(),majlis:mj.value,hadir:hd.value,catatan:ct.value.trim()};
+    sv.onclick=()=>{const e={id:old?old.id:Date.now().toString(36),tgl:d.value||today(),majlis:mj.value,hadir:hd.value,catatan:ct.value.trim()};
       if(hd.value==='Hadir'){e.jenis=jn.value;e.materi=mt.value.trim();e.nilai=nl.value}
-      (ST.lap[i]=ST.lap[i]||[]).push(e);sv.disabled=true;save()};
+      if(old){const n=ST.lap[i].findIndex(z=>z.id===old.id);ST.lap[i][n]=e}else (ST.lap[i]=ST.lap[i]||[]).push(e);editingId=null;sv.disabled=true;save()};
     f.append(lab('Tanggal',d),lab('Majlis',mj),lab('Kehadiran',hd),hf,lab('Catatan',ct),sv);p.appendChild(f);
   }
   p.appendChild(h('h4','rh','Riwayat laporan'));
@@ -144,7 +144,7 @@ function openS(i){
     r.appendChild(hd);
     if(e.materi||e.jenis)r.appendChild(h('div','rm',(e.jenis||'')+(e.materi?' · '+e.materi:'')+(e.nilai?' · '+e.nilai:'')));
     if(e.catatan)r.appendChild(h('div','muted',e.catatan));
-    if(adm){const dl=h('button','del','Hapus');let s=0;dl.onclick=()=>{if(!s){s=1;dl.textContent='Yakin hapus?';return}
+    if(adm){const ed=h('button','del','Edit');ed.onclick=()=>{editingId=e.id;openS(i)};r.appendChild(ed);const dl=h('button','del','Hapus');let s=0;dl.onclick=()=>{if(!s){s=1;dl.textContent='Yakin hapus?';return}
       ST.lap[i]=ST.lap[i].filter(z=>z.id!==e.id);dl.disabled=true;save()};r.appendChild(dl)}
     p.appendChild(r);
   });
