@@ -14,7 +14,7 @@ service cloud.firestore {
     }
 
     match /students/{id} {
-      allow read: if true;
+      allow read: if staffRole();
       allow write: if adminRole();
     }
     match /hifz/{id} {
