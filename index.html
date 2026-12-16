@@ -67,6 +67,7 @@ function updateAuthUI(){
 }
 function requireStaff(){if(!isStaff()){alert('Fitur ini hanya untuk admin dan pembina yang sudah login.');return false}return true}
 async function loadCollection(name){
+ if(!isStaff() && !guardianToken && name==='students') return [];
  if(guardianToken && !isStaff()){
   if(name==='students') return guardianInfo?[guardianInfo]:[];
   if((name==='hifz'||name==='attendance') && guardianInfo){const snap=await getDocs(collection(dbfs,'guardianPortals',guardianToken,'reports'));return snap.docs.map(d=>({id:d.id,...d.data()})).filter(x=>name==='hifz'?(x.recordType||'hifz')==='hifz':x.recordType==='attendance').sort((a,b)=>(b.date||'').localeCompare(a.date||''));}
