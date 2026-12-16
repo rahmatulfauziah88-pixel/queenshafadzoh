@@ -97,7 +97,7 @@ async function reloadData(){
    {id:'seed-8',name:'Faridatul Hasanah binti Ari Athoillah',gender:'Putri',group:'',teacher:'',photoUrl:'assets/santri/santri-08.webp'},
    {id:'seed-9',name:'Finzi Malika Zahra binti Widianto',gender:'Putri',group:'',teacher:'',photoUrl:'assets/santri/santri-09.webp'}
   ];
-  db={students:students.length?students:initialStudents,hifz,attendance,profiles:profiles.length?profiles:initialProfiles};
+  db={students:students.length?students:(guardianToken?[]:initialStudents),hifz,attendance,profiles:profiles.length?profiles:initialProfiles};
   refresh();renderStudents();if(isStaff()){renderHifz();renderAttendance();renderReport()}renderProfiles();
  }catch(e){console.error(e);alert('Gagal memuat data Firebase. Periksa Firestore Rules dan koneksi. '+e.message)}
 }
@@ -111,7 +111,7 @@ onAuthStateChanged(auth,async user=>{
   }catch(e){console.error(e);await signOut(auth);alert('Tidak dapat memverifikasi peran staf. Periksa Firestore Rules.')}
  }
  updateAuthUI();await reloadData();
- if(guardianToken){document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('hidden',!['dashboard','santri','hafalan','laporan'].includes(b.dataset.page)));document.querySelector('#nav button[data-page="santri"]').classList.add('hidden');document.querySelector('#nav button[data-page="pembimbing"]').classList.add('hidden');document.getElementById('authButton').classList.add('hidden');document.getElementById('authStatus').textContent=guardianInfo?'Akses wali pribadi':'Tautan tidak valid';document.querySelector('.welcome h1').textContent=guardianInfo?'Laporan Tahfidz '+(guardianInfo.name||'Ananda'):'Tautan wali tidak valid';}
+ if(guardianToken){document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('hidden',!['dashboard','santri','hafalan','kehadiran','laporan'].includes(b.dataset.page)));document.querySelector('#nav button[data-page="santri"]').classList.add('hidden');document.querySelector('#nav button[data-page="pembimbing"]').classList.add('hidden');document.getElementById('authButton').classList.add('hidden');document.getElementById('authStatus').textContent=guardianInfo?'Akses wali pribadi':'Tautan tidak valid';document.querySelector('.welcome h1').textContent=guardianInfo?'Laporan Tahfidz '+(guardianInfo.name||'Ananda'):'Tautan wali tidak valid';}
 });
 function refresh(){
  document.getElementById('statSantri').textContent=db.students.length;
@@ -121,7 +121,7 @@ function refresh(){
  document.getElementById('reportSantri').textContent=db.students.length;
  document.getElementById('reportSetoran').textContent=db.hifz.length;
 }
-function go(page){if(['hafalan','kehadiran','laporan'].includes(page)&&!isStaff()){alert('Laporan hanya tersedia setelah login admin/pembimbing.');return}document.querySelectorAll('.page').forEach(x=>x.classList.add('hidden'));document.getElementById(page).classList.remove('hidden');document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===page));if(page==='santri')renderStudents();if(page==='hafalan')renderHifz();if(page==='kehadiran')renderAttendance();if(page==='pembimbing')renderProfiles();if(page==='laporan')renderReport();window.scrollTo(0,0)}
+function go(page){if(['hafalan','kehadiran','laporan'].includes(page)&&!isStaff()&&!parentMode){alert('Laporan hanya tersedia setelah login admin/pembimbing.');return}document.querySelectorAll('.page').forEach(x=>x.classList.add('hidden'));document.getElementById(page).classList.remove('hidden');document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===page));if(page==='santri')renderStudents();if(page==='hafalan')renderHifz();if(page==='kehadiran')renderAttendance();if(page==='pembimbing')renderProfiles();if(page==='laporan')renderReport();window.scrollTo(0,0)}
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>go(b.dataset.page));
 function openModal(title,html,submit){document.getElementById('modalTitle').textContent=title;const f=document.getElementById('modalForm');f.innerHTML=html;f.onsubmit=async e=>{e.preventDefault();try{await submit(new FormData(f))}catch(err){console.error(err);alert('Gagal menyimpan: '+err.message)}};document.getElementById('modal').classList.add('show')}
 function closeModal(){document.getElementById('modal').classList.remove('show')}
