@@ -29,7 +29,7 @@ service cloud.firestore {
     }
     match /guardianPortals/{token} {
       allow get: if true;
-      allow list: if false;
+      allow list: if staffRole();
       allow write: if adminRole();
       match /reports/{reportId} {
         allow read: if true;
