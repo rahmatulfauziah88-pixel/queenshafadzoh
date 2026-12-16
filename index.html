@@ -63,7 +63,9 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 const J=id=>JSON.parse(document.getElementById(id).textContent);
 const IM=J('imgs'),ST=J('data');
 const firebaseConfig={apiKey:"AIzaSyBsucu2Gry-WKFjxrXiwIsjOmVUHygBc20",authDomain:"queenshafadzoh.firebaseapp.com",projectId:"queenshafadzoh",storageBucket:"queenshafadzoh.firebasestorage.app",messagingSenderId:"430990223437",appId:"1:430990223437:web:cf9154cd292015d05e1404"};firebase.initializeApp(firebaseConfig);const auth=firebase.auth(),db=firebase.firestore();
+async function countSiteVisit(){const el=document.getElementById('visitorCount');if(!el)return;const ref=db.collection('siteStats').doc('visitors');try{if(!sessionStorage.getItem('queen_visit_counted')){await db.runTransaction(async tx=>{const snap=await tx.get(ref);const n=snap.exists?Number(snap.data().count)||0:0;tx.set(ref,{count:n+1},{merge:true})});sessionStorage.setItem('queen_visit_counted','1')}const snap=await ref.get();el.textContent=snap.exists?(Number(snap.data().count)||0).toLocaleString('id-ID'):'0'}catch(e){console.warn('Penghitung pengunjung:',e);el.textContent='—'}}
 const MJ=['Maghrib','Jam 9 Malam'],HD=['Hadir','Izin','Sakit','Alpa'];
+countSiteVisit();
 let adm=false,art=null,cur=null,staffRole=null,editingId=null;
 const h=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const tgl=s=>{const d=new Date(s+'T00:00:00');return isNaN(d)?s:d.toLocaleDateString('id-ID',{weekday:'short',day:'numeric',month:'short',year:'numeric'})};
@@ -89,7 +91,7 @@ document.getElementById('root').innerHTML=`
 <section class="section" id="tahfidz"><div class="wrap"><div class="quote reveal"><div><div class="eyebrow" style="color:#c7d9ce">LAPORAN MAJLIS</div><h2>Proses yang baik, dimulai dari langkah yang konsisten.</h2></div>
 <p>Laporan dicatat pembina setiap majlis Maghrib dan majlis Jam 9 Malam. Orang tua dapat melihatnya kapan saja tanpa login.<br><br>PP Nurul Wafa Queen<br>Demung, Besuki, Situbondo, Jawa Timur</p></div></div></section>
 </main>
-<footer class="wrap footer"><span>© 2026 QUEENSHAFADZOH · PP NURUL WAFA QUEEN</span><span>Demung, Besuki, Situbondo, Jatim</span></footer>
+<footer class="wrap footer"><span>© 2026 QUEENSHAFADZOH · PP NURUL WAFA QUEEN</span><span>Demung, Besuki, Situbondo, Jatim</span><span>Pengunjung: <b id="visitorCount">Memuat…</b></span></footer>
 <div class="md" id="md" hidden><div class="panel" id="panel"></div></div>`;
 [IM.hero,IM.pengasuh,IM.pembina].forEach((s,i)=>document.getElementById('i'+i).src=s);
 document.getElementById('menu').onclick=()=>document.getElementById('links').classList.toggle('open');
