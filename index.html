@@ -156,9 +156,9 @@ document.getElementById('md').onclick=e=>{if(e.target.id==='md')closeS()};
 function build(){
   const g=id=>document.getElementById(id).textContent;
   return '<!doctype html><html lang="id"><head>'+HEAD+'<style id="css">'+g('css')+'</style></head><body><div id="root"></div>'
-   +'<script type="application/json" id="imgs">'+g('imgs')+'<\\/script>'
-   +'<script type="application/json" id="data">'+JSON.stringify(ST).replace(/</g,'\\u003c')+'<\\/script>'
-   +'<script id="app">'+g('app')+'</script></body></html>';
+   +'<script type="application/json" id="imgs">'+g('imgs')+'<\/script>'
+   +'<script type="application/json" id="data">'+JSON.stringify(ST).replace(/</g,'\\u003c')+'<\/script>'
+   +'<script id="app">'+g('app')+'<\/script></body></html>';
 }
 function note(t){const b=document.getElementById('bar');b.textContent='';b.appendChild(h('div','adm',t))}
 async function save(){note('Menyimpan laporan…');try{const student=ST.students[cur];const snap=await db.collection('students').where('name','==',student).limit(1).get();let sid;if(snap.empty){sid='queen-'+String(cur+1).padStart(3,'0');await db.collection('students').doc(sid).set({name:student,active:true},{merge:true})}else sid=snap.docs[0].id;const batch=db.batch();const live=ST.lap[cur]||[];const existing=await db.collection('hifz').where('studentId','==',sid).get();const keep=new Set(live.map(e=>String(e.id)));existing.docs.forEach(d=>{const v=d.data();if(v.legacyId&&!keep.has(String(v.legacyId)))batch.delete(d.ref)});live.forEach(e=>{const rid=sid+'_'+e.id;batch.set(db.collection('hifz').doc(rid),{studentId:sid,studentName:student,date:e.tgl,kind:e.jenis||'',surah:e.materi||'',nilai:e.nilai||'',catatan:e.catatan||'',majlis:e.majlis,kehadiran:e.hadir,legacyId:e.id},{merge:true})});await batch.commit();note('Laporan berhasil disimpan.');openS(cur)}catch(e){console.error(e);note('Gagal menyimpan. Periksa koneksi dan Firestore Rules.');document.querySelectorAll('.form .btn,.del').forEach(x=>x.disabled=false)}}
