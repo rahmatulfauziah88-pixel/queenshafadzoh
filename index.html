@@ -88,7 +88,7 @@ async function reloadData(){
   const [students,hifz,attendance,profiles]=await Promise.all([loadCollection('students'),loadCollection('hifz'),loadCollection('attendance'),loadCollection('profiles')]);
 
   db={students,hifz,attendance,profiles:profiles.length?profiles:initialProfiles};
-  refresh();renderStudents();if(isStaff()){renderHifz();renderAttendance();renderReport()}renderProfiles();
+  refresh();renderStudents();if(isStaff()||parentMode){renderHifz();renderAttendance();renderReport()}renderProfiles();
  }catch(e){console.error(e);alert('Gagal memuat data Firebase. Periksa Firestore Rules dan koneksi. '+e.message)}
 }
 onAuthStateChanged(auth,async user=>{
